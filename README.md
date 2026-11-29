@@ -40,13 +40,12 @@ Audio API.
 
 - `.github/workflows/ci.yaml` runs the tests on every pull request and push,
   and deploys `main` to GitHub Pages.
-- `.github/workflows/bazel-updates.yaml` opens a pull request each day when
-  there is a new Bazel, Bazel module or Node release, through the shared
-  workflow in [benbirt/github-infra](https://github.com/benbirt/github-infra);
-  Dependabot does the same weekly for the GitHub Actions. Both are set to
-  merge themselves once CI
-  passes. They need the `AUTOMATION_TOKEN` secret, a personal token, in both
-  the Actions and the Dependabot secrets, since merges made with the
-  workflow's own token would not be deployed.
+- [benbirt/github-infra](https://github.com/benbirt/github-infra) runs
+  `scheduled-bazel-updates.yaml` daily to open pull requests for Bazel, Bazel
+  module and Node updates and turn on auto-merge; its
+  `dependabot-auto-merge.yaml` runs hourly to turn on auto-merge for the
+  weekly GitHub Actions pull requests from `.github/dependabot.yml`. Both
+  workflows use benbirt/github-infra's `AUTOMATION_TOKEN`, so this repository
+  needs no `AUTOMATION_TOKEN` secret; pull requests merge once CI passes.
 - The `flip7.benbirt.io` DNS record is in
   [benbirt/benbirt.io](https://github.com/benbirt/benbirt.io)'s `infra/`.
