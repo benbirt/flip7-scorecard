@@ -38,8 +38,9 @@ Audio API.
 
 ## Deployment and updates
 
-- `.github/workflows/ci.yaml` runs the tests on every pull request and push,
-  and deploys `main` to GitHub Pages.
+- `.github/workflows/ci.yaml` calls benbirt/github-infra's `bazel-ci` action
+  on pull requests and pushes to `main` to run tests, formatting and lint
+  checks, and deploys `main` to GitHub Pages.
 - [benbirt/github-infra](https://github.com/benbirt/github-infra) runs
   `scheduled-bazel-updates.yaml` daily to open pull requests for Bazel, Bazel
   module and Node updates and turn on auto-merge; its
