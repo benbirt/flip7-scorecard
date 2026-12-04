@@ -24,7 +24,7 @@ The site is plain HTML, CSS and JavaScript modules, with no build step and no
 dependencies. Bazel tests the game rules under Node and assembles the site.
 
 ```sh
-bazel test //...              # the tests in tests/
+bazel test //...              # the tests in tests/ and //tools:bazelrc_test
 bazel run //:serve            # the site at http://localhost:8080/
 bazel build //:public         # the site as deployed, in bazel-bin/public
 bazel run //tools:format      # format every file (benbirt/bazel-style)
