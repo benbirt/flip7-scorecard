@@ -38,13 +38,13 @@ Audio API.
 
 ## Deployment and updates
 
-- `.github/workflows/ci.yaml` calls benbirt/github-infra's `bazel-ci` action
+- `.github/workflows/ci.yml` calls benbirt/github-infra's `bazel-ci` action
   on pull requests and pushes to `main` to run tests, formatting and lint
   checks, and deploys `main` to GitHub Pages.
 - [benbirt/github-infra](https://github.com/benbirt/github-infra) runs
-  `scheduled-bazel-updates.yaml` daily to open pull requests for Bazel, Bazel
+  `scheduled-bazel-updates.yml` daily to open pull requests for Bazel, Bazel
   module and Node updates and turn on auto-merge; its
-  `dependabot-auto-merge.yaml` runs hourly to turn on auto-merge for the
+  `dependabot-auto-merge.yml` runs hourly to turn on auto-merge for the
   weekly GitHub Actions pull requests from `.github/dependabot.yml`. Both
   workflows use benbirt/github-infra's `AUTOMATION_TOKEN`, so this repository
   needs no `AUTOMATION_TOKEN` secret; pull requests merge once CI passes.
