@@ -1,14 +1,86 @@
-# The site's JavaScript modules, which the browser loads as they are.
+# The site's JavaScript modules, which the browser loads as they are: one
+# js_library each, depending on the modules it imports.
 #
-# analytics.js, celebration.js, particles.js and synth.js know nothing about
-# Flip 7, and benbirt/skyjo-scorecard builds them into its site too. Each
-# file's header comment says what it does and what it expects.
+# :analytics, :celebration, :particles and :synth know nothing about Flip 7,
+# and benbirt/skyjo-scorecard builds them into its site too. Each file's
+# header comment says what it does and what it expects.
 
 load("@aspect_rules_js//js:defs.bzl", "js_library")
 
-exports_files(
-    glob(["*.js"]),
+# The PostHog client. It imports ./posthog.js, which each site copies in from
+# its own posthog-js dependency (:posthog here).
+js_library(
+    name = "analytics",
+    srcs = ["analytics.js"],
     visibility = ["//visibility:public"],
+)
+
+# The particle system.
+js_library(
+    name = "particles",
+    srcs = ["particles.js"],
+    visibility = ["//visibility:public"],
+)
+
+# The winner's overlay, which runs one scene.
+js_library(
+    name = "celebration",
+    srcs = ["celebration.js"],
+    visibility = ["//visibility:public"],
+    deps = [":particles"],
+)
+
+# The Web Audio synthesiser.
+js_library(
+    name = "synth",
+    srcs = ["synth.js"],
+    visibility = ["//visibility:public"],
+)
+
+# The rules of Flip 7.
+js_library(
+    name = "game",
+    srcs = ["game.js"],
+    visibility = ["//:__pkg__"],
+)
+
+# Where analytics counts and the events it sends.
+js_library(
+    name = "analytics_events",
+    srcs = ["analytics_events.js"],
+    visibility = ["//:__pkg__"],
+)
+
+# The sound effects.
+js_library(
+    name = "sound",
+    srcs = ["sound.js"],
+    deps = [":synth"],
+)
+
+# The four celebration scenes.
+js_library(
+    name = "celebrate",
+    srcs = ["celebrate.js"],
+    deps = [
+        ":celebration",
+        ":particles",
+        ":sound",
+    ],
+)
+
+# The page.
+js_library(
+    name = "app",
+    srcs = ["app.js"],
+    visibility = ["//:__pkg__"],
+    deps = [
+        ":analytics",
+        ":analytics_events",
+        ":celebrate",
+        ":game",
+        ":sound",
+    ],
 )
 
 # The self-contained PostHog SDK file, which analytics.js imports. The /dir
@@ -18,12 +90,5 @@ genrule(
     srcs = ["//:node_modules/posthog-js/dir"],
     outs = ["posthog.js"],
     cmd = "cp $(execpath //:node_modules/posthog-js/dir)/dist/module.no-external.js $@",
-    visibility = ["//:__pkg__"],
-)
-
-# Every module in this directory, for //:public and the tests.
-js_library(
-    name = "modules",
-    srcs = glob(["*.js"]),
     visibility = ["//:__pkg__"],
 )
