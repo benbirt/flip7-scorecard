@@ -35,7 +35,7 @@ npm.npm_translate_lock(
 )
 
 # aspect_rules_js drops documentation by default, licences included. Keep the
-# whole package so that //:posthog can serve LICENSE.
+# whole package so that //:posthog_licence can serve LICENSE.
 npm.npm_exclude_package_contents(
     package = "posthog-js",
     presets = [],

@@ -1,0 +1,12 @@
+# A development server for a static site: a js_binary with this as its
+# entry_point serves the directory given by --root. Public because
+# benbirt/skyjo-scorecard uses it too.
+
+load("@bazel_lib//lib:copy_to_bin.bzl", "copy_to_bin")
+
+# An entry point in another package can only be taken from the output tree.
+copy_to_bin(
+    name = "serve",
+    srcs = ["serve.js"],
+    visibility = ["//visibility:public"],
+)

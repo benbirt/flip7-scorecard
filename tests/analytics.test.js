@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { gameStarted, gameWon, mayCount, PRODUCTION_HOST } from "../site/js/analytics_events.js";
+import { mayCount as mayCountAt } from "../site/js/analytics.js";
+import { gameStarted, gameWon, PRODUCTION_HOST } from "../site/js/analytics_events.js";
 import * as G from "../site/js/game.js";
+
+const mayCount = (env) => mayCountAt(env, PRODUCTION_HOST);
 
 const visitor = {
   hostname: PRODUCTION_HOST,
