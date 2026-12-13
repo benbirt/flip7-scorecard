@@ -1,19 +1,28 @@
-// Cookieless usage analytics with PostHog. posthog.js is imported only when a
-// visit may be counted.
-
-import { mayCount } from "./analytics_events.js";
+// Cookieless usage analytics with PostHog, for a site that counts visits only
+// at its deployed address. Expects ./posthog.js alongside it, imported only
+// when a visit may be counted.
 
 // Public project token: it can only send events. The project is shared with
 // benbirt.io, eavesbard.com and tlog.benbirt.io, told apart by host.
 const PROJECT_TOKEN = "phc_CsD5BihrYmNJRWUcFcugc5npamyPnW8666Y4bVGeYYDw";
 
-function allowed() {
-  return mayCount({
-    hostname: location.hostname,
-    webdriver: navigator.webdriver,
-    doNotTrack: navigator.doNotTrack,
-    globalPrivacyControl: navigator.globalPrivacyControl,
-  });
+// Whether a visit is counted: only at host, and not for an automated browser
+// or one that asks not to be tracked. env fields match location.hostname and
+// the navigator properties.
+export function mayCount(env, host) {
+  return env.hostname === host && !env.webdriver && env.doNotTrack !== "1" && env.globalPrivacyControl !== true;
+}
+
+function allowed(host) {
+  return mayCount(
+    {
+      hostname: location.hostname,
+      webdriver: navigator.webdriver,
+      doNotTrack: navigator.doNotTrack,
+      globalPrivacyControl: navigator.globalPrivacyControl,
+    },
+    host,
+  );
 }
 
 function start(posthog) {
@@ -23,7 +32,7 @@ function start(posthog) {
     // the PostHog project.
     cookieless_mode: "always",
     person_profiles: "never",
-    // Nothing automatic; $pageview is sent explicitly below.
+    // Nothing automatic; $pageview is sent explicitly by countVisits.
     autocapture: false,
     capture_pageview: false,
     capture_pageleave: false,
@@ -61,17 +70,21 @@ function load() {
     .catch(() => undefined); // Blocked or offline: count nothing.
 }
 
-// event: { name, ...properties } (see analytics_events.js).
-export function countEvent(event) {
-  if (!allowed()) return;
-  if (client) send(event);
-  else {
-    queue.push(event);
-    load();
-  }
+// Counts a "$pageview" for this visit to the site deployed at host, and
+// returns the function that counts further events: it takes
+// { name, ...properties }.
+export function countVisits(host) {
+  const countEvent = (event) => {
+    if (!allowed(host)) return;
+    if (client) send(event);
+    else {
+      queue.push(event);
+      load();
+    }
+  };
+  // Wait for load so fetching posthog.js never delays the page.
+  const pageview = () => countEvent({ name: "$pageview" });
+  if (document.readyState === "complete") pageview();
+  else window.addEventListener("load", pageview, { once: true });
+  return countEvent;
 }
-
-// Wait for load so fetching posthog.js never delays the page.
-const pageview = () => countEvent({ name: "$pageview" });
-if (document.readyState === "complete") pageview();
-else window.addEventListener("load", pageview, { once: true });

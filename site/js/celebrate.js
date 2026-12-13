@@ -1,129 +1,37 @@
 // The winner's celebrations: champagne, fireworks, confetti and a trophy.
-// Each one is a scene on top of a shared canvas particle system.
+// Each one is a scene for the celebration overlay.
 
+import { showCelebration } from "./celebration.js";
+import { pick, rand } from "./particles.js";
 import * as sound from "./sound.js";
 
 const GOLDS = ["#ffcf3f", "#ffe58a", "#fff3c4", "#ffb52e"];
 const PARTY = ["#ffcf3f", "#ff4f8b", "#33d6c3", "#8f7bff", "#ff8a3d", "#ffffff"];
 
-const rand = (a, b) => a + Math.random() * (b - a);
-const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
-
-class Particles {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.g = canvas.getContext("2d");
-    this.list = [];
-    this.resize();
-  }
-
-  resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.w = this.canvas.clientWidth;
-    this.h = this.canvas.clientHeight;
-    this.canvas.width = Math.round(this.w * dpr);
-    this.canvas.height = Math.round(this.h * dpr);
-    this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  // p: x, y, vx, vy (px/s), life (s); optional kind, color, size, gravity
-  // (px/s²), drag (per second), rot, vr, wobble.
-  add(p) {
-    if (this.list.length > 2500) return;
-    this.list.push({
-      kind: "dot",
-      size: 3,
-      gravity: 300,
-      drag: 0.5,
-      rot: 0,
-      vr: 0,
-      wobble: 0,
-      color: "#fff",
-      age: 0,
-      ...p,
-    });
-  }
-
-  step(dt) {
-    const next = [];
-    for (const p of this.list) {
-      p.age += dt;
-      if (p.age >= p.life) continue;
-      const k = Math.max(0, 1 - p.drag * dt);
-      p.vx *= k;
-      p.vy = p.vy * k + p.gravity * dt;
-      p.x += p.vx * dt + Math.sin((p.age + p.size) * 6) * p.wobble * dt;
-      p.y += p.vy * dt;
-      p.rot += p.vr * dt;
-      if (p.y > this.h + 40 || p.y < -400 || p.x < -100 || p.x > this.w + 100) continue;
-      next.push(p);
-    }
-    this.list = next;
-  }
-
-  draw() {
-    const g = this.g;
-    g.clearRect(0, 0, this.w, this.h);
-    for (const p of this.list) {
-      const fade = Math.min(1, (p.life - p.age) / Math.min(0.6, p.life));
-      g.globalAlpha = fade;
-      switch (p.kind) {
-        case "rect": {
-          g.save();
-          g.translate(p.x, p.y);
-          g.rotate(p.rot);
-          g.scale(1, Math.cos(p.rot * 1.7));
-          g.fillStyle = p.color;
-          g.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
-          g.restore();
-          break;
-        }
-        case "bubble": {
-          g.strokeStyle = p.color;
-          g.lineWidth = 1.2;
-          g.beginPath();
-          g.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          g.stroke();
-          g.fillStyle = "#ffffffaa";
-          g.beginPath();
-          g.arc(p.x - p.size * 0.35, p.y - p.size * 0.35, p.size * 0.25, 0, Math.PI * 2);
-          g.fill();
-          break;
-        }
-        case "spark": {
-          g.strokeStyle = p.color;
-          g.lineWidth = p.size;
-          g.lineCap = "round";
-          g.beginPath();
-          g.moveTo(p.x - p.vx * 0.04, p.y - p.vy * 0.04);
-          g.lineTo(p.x, p.y);
-          g.stroke();
-          break;
-        }
-        case "star": {
-          const s = p.size * (0.6 + 0.4 * Math.sin(p.age * 14));
-          g.fillStyle = p.color;
-          g.beginPath();
-          for (let i = 0; i < 8; i++) {
-            const r = i % 2 === 0 ? s * 2 : s * 0.45;
-            const a = (i * Math.PI) / 4 + p.rot;
-            g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r);
-          }
-          g.closePath();
-          g.fill();
-          break;
-        }
-        default: {
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-    }
-    g.globalAlpha = 1;
-  }
-}
+// The particle kinds these scenes add to the ones Particles draws.
+const DRAWERS = {
+  // A piece of confetti, tumbling.
+  rect(g, p) {
+    g.save();
+    g.translate(p.x, p.y);
+    g.rotate(p.rot);
+    g.scale(1, Math.cos(p.rot * 1.7));
+    g.fillStyle = p.color;
+    g.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
+    g.restore();
+  },
+  bubble(g, p) {
+    g.strokeStyle = p.color;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "#ffffffaa";
+    g.beginPath();
+    g.arc(p.x - p.size * 0.35, p.y - p.size * 0.35, p.size * 0.25, 0, Math.PI * 2);
+    g.fill();
+  },
+};
 
 const BOTTLE_SVG = `
 <svg viewBox="0 0 120 380" aria-hidden="true">
@@ -393,60 +301,8 @@ const scenes = {
   },
 };
 
-let running = null;
-
-// Shows the overlay. Returns a promise that resolves when it is closed.
+// Shows the overlay with one of the celebrations. Returns a promise that
+// resolves when it is closed.
 export function celebrate(kind, { name, detail, withSound }) {
-  stop();
-  const overlay = document.getElementById("celebration");
-  const canvas = document.getElementById("fx");
-  const stage = document.getElementById("stage");
-  document.getElementById("banner-name").textContent = name;
-  document.getElementById("banner-score").textContent = detail;
-  overlay.hidden = false;
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fx = new Particles(canvas);
-  const ctx = { fx, stage, sound: withSound, reduced, amount: reduced ? 0.15 : 1 };
-  const frame = (scenes[kind] ?? scenes.confetti)(ctx);
-  const onResize = () => fx.resize();
-  window.addEventListener("resize", onResize);
-
-  let last = performance.now();
-  const start = last;
-  let raf = 0;
-  const loop = (now) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    frame((now - start) / 1000, dt);
-    fx.step(dt);
-    fx.draw();
-    raf = requestAnimationFrame(loop);
-  };
-  raf = requestAnimationFrame(loop);
-
-  return new Promise((resolve) => {
-    const close = document.getElementById("close-celebration");
-    const onKey = (e) => {
-      if (e.key === "Escape") stop();
-    };
-    running = () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", onResize);
-      document.removeEventListener("keydown", onKey);
-      close.removeEventListener("click", stop);
-      overlay.hidden = true;
-      stage.innerHTML = "";
-      fx.g.clearRect(0, 0, fx.w, fx.h);
-      running = null;
-      resolve();
-    };
-    close.addEventListener("click", stop);
-    document.addEventListener("keydown", onKey);
-    close.focus();
-  });
-}
-
-export function stop() {
-  if (running) running();
+  return showCelebration(scenes[kind] ?? scenes.confetti, { name, detail, withSound, drawers: DRAWERS });
 }

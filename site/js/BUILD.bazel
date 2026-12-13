@@ -1,0 +1,29 @@
+# The site's JavaScript modules, which the browser loads as they are.
+#
+# analytics.js, celebration.js, particles.js and synth.js know nothing about
+# Flip 7, and benbirt/skyjo-scorecard builds them into its site too. Each
+# file's header comment says what it does and what it expects.
+
+load("@aspect_rules_js//js:defs.bzl", "js_library")
+
+exports_files(
+    glob(["*.js"]),
+    visibility = ["//visibility:public"],
+)
+
+# The self-contained PostHog SDK file, which analytics.js imports. The /dir
+# target gives posthog-js's own directory, without its dependencies.
+genrule(
+    name = "posthog",
+    srcs = ["//:node_modules/posthog-js/dir"],
+    outs = ["posthog.js"],
+    cmd = "cp $(execpath //:node_modules/posthog-js/dir)/dist/module.no-external.js $@",
+    visibility = ["//:__pkg__"],
+)
+
+# Every module in this directory, for //:public and the tests.
+js_library(
+    name = "modules",
+    srcs = glob(["*.js"]),
+    visibility = ["//:__pkg__"],
+)

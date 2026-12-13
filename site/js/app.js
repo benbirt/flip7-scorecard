@@ -1,11 +1,14 @@
 // The page: setup, the scoreboard, round entry and settings. State is kept in
 // localStorage so that a reload or a locked phone loses nothing.
 
-import { countEvent } from "./analytics.js";
-import { gameStarted, gameWon } from "./analytics_events.js";
+import { countVisits } from "./analytics.js";
+import { gameStarted, gameWon, PRODUCTION_HOST } from "./analytics_events.js";
 import * as G from "./game.js";
 import { celebrate } from "./celebrate.js";
 import * as sound from "./sound.js";
+
+// Counts this visit; countEvent counts what happens in it.
+const countEvent = countVisits(PRODUCTION_HOST);
 
 const STORE = "flip7-scorecard/v1";
 const $ = (id) => document.getElementById(id);

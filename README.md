@@ -23,9 +23,10 @@ This is an unofficial scorecard. Flip 7 is a game by The Op.
 
 The site is plain HTML, CSS and JavaScript modules, with no bundler or compile
 step. The browser loads the modules in `site/js` as they are; the only build
-step for the site copies `posthog-js` into it (`//:posthog`). TypeScript is
-used only for the PostHog dashboard (`posthog/insights.ts`). Bazel runs the
-tests under Node and assembles the site.
+step for the site copies `posthog-js` (`//site/js:posthog`) and its licence
+(`//:posthog_licence`) into it. TypeScript is used only for the PostHog
+dashboard (`posthog/insights.ts`). Bazel runs the tests under Node and
+assembles the site.
 
 ```sh
 bazel test //...              # the tests in tests/ and //tools:bazelrc_test
@@ -36,11 +37,19 @@ bazel run //tools:lint        # lint the Starlark
 ```
 
 The rules live in `site/js/game.js`, apart from the page so that they can be
-tested on their own. `site/js/analytics_events.js` is split out the same way
-for what analytics counts and when, checked by `//:analytics_test` alongside
-`js/posthog.js` in `//:public`. `site/js/app.js` is the page,
-`site/js/celebrate.js` the celebrations, `site/js/sound.js` the sound effects
-(made with the Web Audio API) and `site/js/analytics.js` the PostHog client.
+tested on their own. `site/js/analytics_events.js` holds `PRODUCTION_HOST` and
+the two events, split out the same way; `//:analytics_test` checks them
+alongside `mayCount` in `site/js/analytics.js` and the built site in
+`//:public`. `site/js/app.js` is the page, `site/js/celebrate.js` Flip 7's four
+celebration scenes and `site/js/sound.js` its sound effects.
+
+Four modules in `site/js` contain nothing specific to Flip 7: `analytics.js` is
+the PostHog client, `celebration.js` the celebration overlay, `particles.js`
+the particle system it draws with and `synth.js` the Web Audio synthesiser.
+benbirt/skyjo-scorecard builds these four files and the development server
+(`tools/serve/serve.js`, package `//tools/serve`) into its own site through a
+`bazel_dep` on this module pinned by commit, so a change to any of them here
+reaches that site when its pin moves.
 
 ## Usage analytics
 
@@ -75,7 +84,7 @@ and referrer).
 
 A visit is counted only when the hostname is `flip7.benbirt.io`, the browser
 is not automated (`navigator.webdriver`), Do Not Track is not `"1"` and Global
-Privacy Control is not on (`mayCount` in `site/js/analytics_events.js`).
+Privacy Control is not on (`mayCount` in `site/js/analytics.js`).
 Otherwise nothing is sent and `js/posthog.js` is never fetched, so
 `bazel run //:serve`, tests and forks are not counted. Events triggered before
 `js/posthog.js` has loaded are queued. If `js/posthog.js` cannot load (an ad
@@ -83,9 +92,10 @@ blocker, say), nothing is counted.
 
 `posthog-js` is an npm dependency in `package.json` and `pnpm-lock.yaml`,
 fetched by Bazel through `aspect_rules_js`. Install scripts are disabled in
-`pnpm-workspace.yaml`. `//:posthog` in `BUILD.bazel` copies the package's
+`pnpm-workspace.yaml`. `//site/js:posthog` copies the package's
 `dist/module.no-external.js` (about 470 kB; the one file in the package that
-needs no others) to `js/posthog.js`, and its licence to `posthog-LICENSE.txt`.
+needs no others) to `js/posthog.js`, and `//:posthog_licence` copies its
+licence to `posthog-LICENSE.txt`.
 
 Events go to a PostHog project shared with `benbirt.io`, `eavesbard.com` and
 `tlog.benbirt.io`, told apart by host. The project token in
