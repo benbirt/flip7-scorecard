@@ -24,7 +24,7 @@ This is an unofficial scorecard. Flip 7 is a game by The Op.
 The site is plain HTML, CSS and JavaScript modules, with no bundler or compile
 step. The browser loads the modules in `site/js` as they are; the only build
 step for the site copies `posthog-js` (`//site/js:posthog`) and its licence
-(`//:posthog_licence`) into it. TypeScript is used only for the PostHog
+(`//site:posthog_licence`) into it. TypeScript is used only for the PostHog
 dashboard (`posthog/insights.ts`). Bazel runs the tests under Node and
 assembles the site.
 
@@ -38,7 +38,7 @@ bazel run //tools:lint        # lint the Starlark
 
 The rules live in `site/js/game.js`, apart from the page so that they can be
 tested on their own. `site/js/analytics_events.js` holds `PRODUCTION_HOST` and
-the two events, split out the same way; `//:analytics_test` checks them
+the two events, split out the same way; `//tests:analytics_test` checks them
 alongside `mayCount` in `site/js/analytics.js` and the built site in
 `//:public`. `site/js/app.js` is the page, `site/js/celebrate.js` Flip 7's four
 celebration scenes and `site/js/sound.js` its sound effects.
@@ -94,7 +94,7 @@ blocker, say), nothing is counted.
 fetched by Bazel through `aspect_rules_js`. Install scripts are disabled in
 `pnpm-workspace.yaml`. `//site/js:posthog` copies the package's
 `dist/module.no-external.js` (about 470 kB; the one file in the package that
-needs no others) to `js/posthog.js`, and `//:posthog_licence` copies its
+needs no others) to `js/posthog.js`, and `//site:posthog_licence` copies its
 licence to `posthog-LICENSE.txt`.
 
 Events go to a PostHog project shared with `benbirt.io`, `eavesbard.com` and
