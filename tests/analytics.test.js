@@ -32,7 +32,7 @@ test("only an ordinary visit to the deployed site is counted", () => {
   }
 });
 
-test("the page's title and what follows \"#\" in an address are not sent", () => {
+test('the page\'s title and what follows "#" in an address are not sent', () => {
   const timestamp = new Date();
   const event = {
     event: "$pageview",
