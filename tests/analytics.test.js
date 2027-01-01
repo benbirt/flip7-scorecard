@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { mayCount as mayCountAt } from "../site/js/analytics.js";
+import { mayCount as mayCountAt, withoutContent } from "../site/js/analytics.js";
 import { gameStarted, gameWon, PRODUCTION_HOST } from "../site/js/analytics_events.js";
 import * as G from "../site/js/game.js";
 
@@ -30,6 +30,29 @@ test("only an ordinary visit to the deployed site is counted", () => {
   ]) {
     assert.equal(mayCount({ ...visitor, ...change }), false, JSON.stringify(change));
   }
+});
+
+test('the page\'s title and what follows "#" in an address are not sent', () => {
+  const timestamp = new Date();
+  const event = {
+    event: "$pageview",
+    timestamp,
+    properties: {
+      title: "Secret",
+      $current_url: "https://x.test/a?b=1#Secret",
+      $pathname: "/a",
+      players: 3,
+      rematch: false,
+      $referrer: null,
+    },
+    $set_once: { $initial_current_url: "https://x.test/#Secret", list: ["http://x.test/#Secret"] },
+  };
+  assert.deepEqual(withoutContent(event), {
+    event: "$pageview",
+    timestamp,
+    properties: { $current_url: "https://x.test/a?b=1", $pathname: "/a", players: 3, rematch: false, $referrer: null },
+    $set_once: { $initial_current_url: "https://x.test/", list: ["http://x.test/"] },
+  });
 });
 
 test("events describe the game's shape, without names or scores", () => {

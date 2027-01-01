@@ -25,6 +25,19 @@ function allowed(host) {
   );
 }
 
+// What may be sent of an event PostHog is about to send: no page title, and no
+// address after its "#", where a site may keep what its user has written.
+export function withoutContent(value) {
+  if (typeof value === "string") return /^https?:/i.test(value) ? value.replace(/#[^]*$/, "") : value;
+  if (Array.isArray(value)) return value.map(withoutContent);
+  if (value === null || Object.getPrototypeOf(value ?? 0) !== Object.prototype) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== "title")
+      .map(([key, v]) => [key, withoutContent(v)]),
+  );
+}
+
 function start(posthog) {
   posthog.init(PROJECT_TOKEN, {
     api_host: "https://eu.i.posthog.com",
@@ -49,6 +62,7 @@ function start(posthog) {
     advanced_disable_flags: true,
     disable_external_dependency_loading: true,
     mask_personal_data_properties: true,
+    before_send: withoutContent,
   });
 }
 
