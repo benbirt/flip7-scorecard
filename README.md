@@ -78,9 +78,9 @@ built in `site/js/analytics_events.js`:
   Settings choice, which may be `random`). Changing rounds so that a won game
   becomes unfinished and is won again counts again.
 
-Player names and scores are never sent. PostHog's SDK adds the page's address
-and standard browser details (browser, OS, screen size, language, time zone
-and referrer).
+Player names and scores are never sent. PostHog's SDK adds the page's address,
+without anything after `#`, and standard browser details (browser, OS, screen
+size, language, time zone and referrer).
 
 A visit is counted only when the hostname is `flip7.benbirt.io`, the browser
 is not automated (`navigator.webdriver`), Do Not Track is not `"1"` and Global
